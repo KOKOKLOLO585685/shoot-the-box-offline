@@ -48,6 +48,9 @@ jobs:
 
       - name: Add/Sync Capacitor Android
         run: |
+          if [ ! -f node_modules/.bin/cap ]; then
+            npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          fi
           if [ ! -d android ]; then
             npx cap add android
           fi
