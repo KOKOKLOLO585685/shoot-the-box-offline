@@ -1,8 +1,53 @@
-{
-  "appId": "com.offline.shootthebox",
-  "appName": "Shoot The Box",
-  "webDir": ".",
-  "server": {
-    "androidScheme": "https"
-  }
-}
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Prepare www folder
+        run: |
+          mkdir -p www
+          cp -r index.html main.js weapons-audio.js *.mp3 *.mp4 www/ 2>/dev/null || true
+          if [ -d assets ]; then cp -r assets www/; fi
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Add/Sync Capacitor Android
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shoot-the-box-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
