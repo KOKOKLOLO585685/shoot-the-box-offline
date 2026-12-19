@@ -1,8 +1,5 @@
 {
-  "appId": "com.offline.shootthebox",
+  "appId": "com.dz46.shootthebox",
   "appName": "Shoot The Box",
-  "webDir": ".",
-  "server": {
-    "androidScheme": "https"
-  }
+  "webDir": "www"
 }
