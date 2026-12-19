@@ -1,0 +1,8 @@
+{
+  "appId": "com.offline.shootthebox",
+  "appName": "Shoot The Box",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
