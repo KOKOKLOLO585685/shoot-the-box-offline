@@ -59,6 +59,15 @@ jobs:
             echo "[]" > android/app/src/main/assets/capacitor.plugins.json
           fi
 
+      - name: Force landscape orientation
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if grep -q "android:screenOrientation" "$MANIFEST"; then
+            sed -i 's/android:screenOrientation="[^"]*"/android:screenOrientation="sensorLandscape"/g' "$MANIFEST"
+          else
+            sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' "$MANIFEST"
+          fi
+
       - name: Build Debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
