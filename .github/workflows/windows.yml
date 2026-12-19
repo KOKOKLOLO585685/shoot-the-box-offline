@@ -1,0 +1,92 @@
+name: Build Windows Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare app folder
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop-build | Out-Null
+          Copy-Item index.html, main.js, weapons-audio.js, *.mp3, *.mp4 -Destination desktop-build -ErrorAction SilentlyContinue
+          if (Test-Path assets) { Copy-Item assets -Destination desktop-build\assets -Recurse -Force }
+
+      - name: Create Electron wrapper
+        run: |
+          @'
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+
+          function createWindow() {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 720,
+              autoHideMenuBar: true,
+              webPreferences: {
+                contextIsolation: true
+              }
+            });
+            win.loadFile(path.join(__dirname, 'index.html'));
+          }
+
+          app.whenReady().then(() => {
+            createWindow();
+            app.on('activate', () => {
+              if (BrowserWindow.getAllWindows().length === 0) createWindow();
+            });
+          });
+
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          '@ | Set-Content -Path desktop-build\electron-main.js -Encoding UTF8
+
+          @'
+          {
+            "name": "shoot-the-box-offline",
+            "version": "1.0.0",
+            "main": "electron-main.js",
+            "scripts": {
+              "dist": "electron-builder --win portable --x64"
+            },
+            "build": {
+              "appId": "com.dz46.shootthebox",
+              "productName": "Shoot The Box",
+              "directories": {
+                "output": "dist"
+              },
+              "win": {
+                "target": ["portable"]
+              }
+            },
+            "devDependencies": {
+              "electron": "^33.0.0",
+              "electron-builder": "^25.1.8"
+            }
+          }
+          '@ | Set-Content -Path desktop-build\package.json -Encoding UTF8
+
+      - name: Install and build portable EXE
+        working-directory: desktop-build
+        run: |
+          npm install
+          npm run dist
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: shoot-the-box-windows-exe
+          path: desktop-build/dist/*.exe
