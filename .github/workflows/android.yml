@@ -51,10 +51,13 @@ jobs:
           if [ ! -f node_modules/.bin/cap ]; then
             npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
           fi
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
+          rm -rf android
+          npx cap add android
           npx cap sync android
+          mkdir -p android/app/src/main/assets
+          if [ ! -f android/app/src/main/assets/capacitor.plugins.json ]; then
+            echo "[]" > android/app/src/main/assets/capacitor.plugins.json
+          fi
 
       - name: Build Debug APK
         working-directory: android
