@@ -1,0 +1,32 @@
+name: Build Web ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-web-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare web-build folder
+        run: |
+          rm -rf web-build shoot-the-box-web.zip
+          mkdir -p web-build
+          cp -r index.html main.js weapons-audio.js *.mp3 *.mp4 web-build/ 2>/dev/null || true
+          if [ -d assets ]; then cp -r assets web-build/; fi
+
+      - name: Create ZIP archive
+        run: |
+          cd web-build
+          zip -r ../shoot-the-box-web.zip .
+
+      - name: Upload Web ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: shoot-the-box-web-zip
+          path: shoot-the-box-web.zip
