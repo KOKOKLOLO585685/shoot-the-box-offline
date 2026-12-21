@@ -14,16 +14,39 @@ function createWindow() {
       nodeIntegration: false
     }
   });
+
   win.loadFile(path.join(__dirname, "index.html"));
+
+  // مراقبة احتياطية: إذا أردت ربط إعلان الخسارة في Electron فقط
+  win.webContents.on("did-finish-load", () => {
+    win.webContents.executeJavaScript(`
+      (() => {
+        let lastState = null;
+        setInterval(() => {
+          if (typeof gameState !== "undefined" && gameState !== lastState) {
+            lastState = gameState;
+            if (gameState === "GAMEOVER" && typeof window.showLossAd === "function") {
+              window.showLossAd(() => {});
+            }
+          }
+        }, 200);
+      })();
+    `).catch(() => {});
+  });
 }
 
 app.whenReady().then(() => {
   createWindow();
+
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
   });
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  if (process.platform !== "darwin") {
+    app.quit();
+  }
 });
